@@ -1,0 +1,38 @@
+.gradient-ascii-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.gradient-ascii-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#ascii {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 78% 48%, rgba(92, 63, 160, .27), transparent 55%),
+              radial-gradient(ellipse at 97% 75%, rgba(75, 111, 192, .18), transparent 42%);
+}
+#ascii::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(143, 117, 208, .22) .65px, transparent .85px);
+  background-size: 7px 7px;
+  mask-image: linear-gradient(108deg, transparent 5%, #000 88%);
+}
+html.lenis, html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
