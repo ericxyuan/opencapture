@@ -44,7 +44,7 @@ jobs:
                   const bottom = Math.ceil(document.querySelector(end).getBoundingClientRect().bottom + scrollY);
                   return {x:0,y,width:document.documentElement.clientWidth,height:bottom-y};
                 }, [selector,end]);
-                await page.screenshot({path:dir+name+'.png',clip:box});
+                await page.screenshot({path:dir+name+'.png',fullPage:true,clip:box});
               }
             } finally {await browser.close()}
           })().catch(err=>{console.error(err);process.exitCode=1});
