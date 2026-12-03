@@ -1,0 +1,62 @@
+name: Capture OpenCapture website sections
+on:
+  push:
+    branches: [review/website-sections]
+    paths:
+      - '.github/workflows/website-sections.yml'
+      - 'website/**'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Capture the release page in Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/review" "$GITHUB_WORKSPACE/review-images"
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory website > "$RUNNER_TEMP/preview.log" 2>&1 &
+          cd "$RUNNER_TEMP/review"
+          npm install --no-audit --no-fund playwright@1.55.0
+          npx playwright install --with-deps chromium
+          node <<'JS'
+          const {chromium} = require('playwright');
+          (async () => {
+            const browser = await chromium.launch({args: ['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+            try {
+              const page = await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
+              await page.goto('http://127.0.0.1:4173/',{waitUntil:'networkidle'});
+              await page.evaluate(()=>document.fonts.ready);
+              await page.locator('.scene img').evaluate(el=>el.decode());
+              const dir = process.env.GITHUB_WORKSPACE+'/review-images/';
+              for (const [name, selector, end] of [
+                ['01-downloads','header','.hero'],
+                ['02-features','#features','#features'],
+                ['03-platforms','#platforms','footer']
+              ]) {
+                await page.locator(selector).scrollIntoViewIfNeeded();
+                await page.waitForTimeout(1200);
+                const box=await page.evaluate(([start,end])=>{
+                  const y = Math.floor(document.querySelector(start).getBoundingClientRect().top + scrollY);
+                  const bottom = Math.ceil(document.querySelector(end).getBoundingClientRect().bottom + scrollY);
+                  return {x:0,y,width:document.documentElement.clientWidth,height:bottom-y};
+                }, [selector,end]);
+                await page.screenshot({path:dir+name+'.png',clip:box});
+              }
+            } finally {await browser.close()}
+          })().catch(err=>{console.error(err);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenCapture-section-screenshots
+          path: review-images/*.png
+      - name: Save the three images for annotation
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add review-images
+          git diff --cached --quiet || git commit -m 'Save rendered download, features and platform sections'
+          git push origin HEAD:review/website-sections
